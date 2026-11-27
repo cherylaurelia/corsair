@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { addDtsExtensionsInDir } from './dts-extensions.mjs';
 import { isAlreadyPublished, waitUntilOnNpm } from './npm-publish-errors.mjs';
 import { orderForPublish } from './publish-order.mjs';
 
@@ -101,6 +102,15 @@ execFileSync(
 	['exec', 'turbo', 'build', ...ordered.map((p) => `--filter=${p.name}`)],
 	{ stdio: 'inherit' },
 );
+
+// So plugin types resolve under node16/nodenext, not only bundler (#2551).
+for (const { dir, name } of ordered) {
+	const dist = join(dir, 'dist');
+	if (!existsSync(dist)) continue;
+	console.log(
+		`  ${name}: ${addDtsExtensionsInDir(dist)} .d.ts file(s) extensioned`,
+	);
+}
 
 console.log(`\nPublishing ${ordered.length} package(s)...`);
 
